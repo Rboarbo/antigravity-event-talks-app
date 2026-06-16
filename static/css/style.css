@@ -39,6 +39,48 @@
     --font-body: 'Plus Jakarta Sans', sans-serif;
 }
 
+/* Light Theme Variables Override */
+body.light-theme {
+    --bg-base: #F3F4F6;
+    --bg-surface: rgba(255, 255, 255, 0.75);
+    --bg-surface-hover: rgba(255, 255, 255, 0.9);
+    --border-color: rgba(0, 0, 0, 0.08);
+    --border-color-hover: rgba(0, 0, 0, 0.16);
+    
+    --text-primary: #111827;
+    --text-secondary: #374151;
+    --text-muted: #6B7280;
+    
+    --primary: #4F46E5;
+    --primary-gradient: linear-gradient(135deg, #4F46E5 0%, #3730A3 100%);
+    --accent-gradient: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+    
+    /* Category Colors */
+    --color-feature-bg: rgba(16, 185, 129, 0.06);
+    --color-feature-border: rgba(16, 185, 129, 0.25);
+    --color-feature-text: #059669;
+    
+    --color-changed-bg: rgba(59, 130, 246, 0.06);
+    --color-changed-border: rgba(59, 130, 246, 0.25);
+    --color-changed-text: #2563EB;
+    
+    --color-deprecated-bg: rgba(245, 158, 11, 0.06);
+    --color-deprecated-border: rgba(245, 158, 11, 0.25);
+    --color-deprecated-text: #B45309;
+    
+    --color-issue-bg: rgba(244, 63, 94, 0.06);
+    --color-issue-border: rgba(244, 63, 94, 0.25);
+    --color-issue-text: #DC2626;
+    
+    --color-default-bg: rgba(107, 114, 128, 0.06);
+    --color-default-border: rgba(107, 114, 128, 0.25);
+    --color-default-text: #4B5563;
+}
+
+body.light-theme .glow-bg {
+    opacity: 0.5;
+}
+
 /* Reset and Base Styles */
 * {
     box-sizing: border-box;
@@ -611,4 +653,141 @@ p, li {
 .footer-tip {
     color: #818CF8;
     font-weight: 500;
+}
+
+/* Theme Switch Toggle Styling */
+.theme-switch-wrapper {
+    display: flex;
+    align-items: center;
+}
+
+.theme-switch {
+    display: inline-block;
+    height: 34px;
+    position: relative;
+    width: 60px;
+}
+
+.theme-switch input {
+    display: none;
+}
+
+.slider {
+    background-color: rgba(255, 255, 255, 0.04);
+    bottom: 0;
+    cursor: pointer;
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: 0;
+    transition: .3s;
+    border: 1px solid var(--border-color);
+}
+
+.slider.round {
+    border-radius: 34px;
+}
+
+.slider:before {
+    background-color: #fff;
+    bottom: 3px;
+    content: "";
+    height: 26px;
+    left: 3px;
+    position: absolute;
+    transition: .3s;
+    width: 26px;
+    z-index: 2;
+}
+
+.slider.round:before {
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.theme-switch input:checked + .slider {
+    background-color: rgba(79, 70, 229, 0.15);
+}
+
+.theme-switch input:checked + .slider:before {
+    transform: translateX(26px);
+    background-color: #4F46E5;
+}
+
+.sun-icon, .moon-icon {
+    position: absolute;
+    top: 9px;
+    z-index: 1;
+    transition: opacity 0.3s ease;
+}
+
+.sun-icon {
+    left: 9px;
+    color: #FBBF24;
+    opacity: 0;
+}
+
+.moon-icon {
+    right: 9px;
+    color: #818CF8;
+    opacity: 1;
+}
+
+.theme-switch input:checked + .slider .sun-icon {
+    opacity: 1;
+}
+
+.theme-switch input:checked + .slider .moon-icon {
+    opacity: 0;
+}
+
+/* Copy Card Button Styling */
+.release-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.copy-card-btn {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 0.35rem 0.7rem;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    transition: all 0.2s ease;
+}
+
+.copy-card-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+    border-color: var(--border-color-hover);
+}
+
+/* Toast Notification Styling */
+.toast-container {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    padding: 0.75rem 1.5rem;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    z-index: 9999;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    pointer-events: none;
+}
+
+.toast-container.visible {
+    transform: translateX(-50%) translateY(0);
 }

@@ -19,18 +19,60 @@ const errorMessage = document.getElementById('error-message');
 const retryBtn = document.getElementById('retry-btn');
 const emptyState = document.getElementById('empty-state');
 const resetFiltersBtn = document.getElementById('reset-filters-btn');
+const themeCheckbox = document.getElementById('theme-checkbox');
+const exportCsvBtn = document.getElementById('export-csv-btn');
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
     fetchReleaseNotes();
     setupEventListeners();
 });
+
+// Load persistent theme preference
+function initTheme() {
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    if (savedTheme === 'light') {
+        document.body.classList.add('light-theme');
+        if (themeCheckbox) themeCheckbox.checked = true;
+    } else {
+        document.body.classList.remove('light-theme');
+        if (themeCheckbox) themeCheckbox.checked = false;
+    }
+}
 
 // Setup event handlers
 function setupEventListeners() {
     refreshBtn.addEventListener('click', () => fetchReleaseNotes(true));
     retryBtn.addEventListener('click', () => fetchReleaseNotes(true));
     
+    // Theme Switch
+    if (themeCheckbox) {
+        themeCheckbox.addEventListener('change', () => {
+            if (themeCheckbox.checked) {
+                document.body.classList.add('light-theme');
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.body.classList.remove('light-theme');
+                localStorage.setItem('theme', 'dark');
+            }
+        });
+    }
+
+    // Export CSV
+    if (exportCsvBtn) {
+        exportCsvBtn.addEventListener('click', exportToCSV);
+    }
+
+    // Copy card button click handler (delegated)
+    notesContainer.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('.copy-card-btn');
+        if (copyBtn) {
+            const noteId = copyBtn.dataset.id;
+            copyCardToClipboard(noteId);
+        }
+    });
+
     // Search input
     searchInput.addEventListener('input', (e) => {
         searchQuery = e.target.value.toLowerCase().trim();
@@ -202,14 +244,23 @@ function renderNotes() {
         card.innerHTML = `
             <div class="release-card-header">
                 <h2 class="release-date">${note.title}</h2>
-                <a href="${note.link}" target="_blank" rel="noopener noreferrer" class="release-link" title="Open official GCP release notes">
-                    <span>Docs</span>
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                        <polyline points="15 3 21 3 21 9"></polyline>
-                        <line x1="10" y1="14" x2="21" y2="3"></line>
-                    </svg>
-                </a>
+                <div class="release-actions">
+                    <button class="copy-card-btn" data-id="${note.id}" title="Copy all notes for this date">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>Copy</span>
+                    </button>
+                    <a href="${note.link}" target="_blank" rel="noopener noreferrer" class="release-link" title="Open official GCP release notes">
+                        <span>Docs</span>
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                            <polyline points="15 3 21 3 21 9"></polyline>
+                            <line x1="10" y1="14" x2="21" y2="3"></line>
+                        </svg>
+                    </a>
+                </div>
             </div>
             <div class="release-card-body">
                 ${contentHtml}
@@ -406,4 +457,137 @@ function hideSelectionBubble() {
         selectionBubble.classList.remove('visible');
         selectionBubble.classList.add('hidden');
     }
+}
+
+// Copy card text contents to Clipboard
+function copyCardToClipboard(noteId) {
+    const note = releaseNotes.find(n => n.id === noteId);
+    if (!note) return;
+    
+    // Parse the HTML content to plain text
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = note.content;
+    
+    // Format headers and list items nicely for plain text copy
+    const children = Array.from(tempDiv.children);
+    let formattedText = `BigQuery Release Notes - ${note.title}\nSource: ${note.link}\n\n`;
+    
+    let currentHeader = '';
+    children.forEach(child => {
+        const tagName = child.tagName;
+        if (tagName === 'H3' || tagName === 'H4' || tagName === 'H2') {
+            currentHeader = child.textContent.trim().toUpperCase();
+            formattedText += `[${currentHeader}]\n`;
+        } else {
+            // Strip HTML but keep spacing
+            let text = child.textContent || child.innerText || "";
+            text = text.replace(/\s+/g, ' ').trim();
+            if (text) {
+                formattedText += `${text}\n\n`;
+            }
+        }
+    });
+
+    navigator.clipboard.writeText(formattedText.trim())
+        .then(() => showToast('Release notes copied to clipboard!'))
+        .catch(err => {
+            console.error('Failed to copy text: ', err);
+            showToast('Failed to copy. Please highlight and copy manually.');
+        });
+}
+
+// Export parsed notes into a CSV file download
+function exportToCSV() {
+    if (releaseNotes.length === 0) {
+        showToast('No release notes available to export.');
+        return;
+    }
+    
+    let csvContent = 'Date,Type,Description,Link\n';
+    
+    releaseNotes.forEach(note => {
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = note.content;
+        
+        const children = Array.from(tempDiv.children);
+        let currentType = 'Update';
+        let currentDescElements = [];
+        
+        const rows = [];
+        
+        children.forEach(child => {
+            const tagName = child.tagName;
+            if (tagName === 'H3' || tagName === 'H4' || tagName === 'H2') {
+                if (currentDescElements.length > 0) {
+                    rows.push({
+                        date: note.title,
+                        type: currentType,
+                        description: cleanTextForCSV(currentDescElements.join(' ')),
+                        link: note.link
+                    });
+                    currentDescElements = [];
+                }
+                currentType = child.textContent.trim();
+            } else {
+                currentDescElements.push(child.textContent || child.innerText || "");
+            }
+        });
+        
+        // Push final group
+        if (currentDescElements.length > 0 || rows.length === 0) {
+            rows.push({
+                date: note.title,
+                type: currentType,
+                description: cleanTextForCSV(currentDescElements.join(' ') || tempDiv.textContent || ""),
+                link: note.link
+            });
+        }
+        
+        rows.forEach(row => {
+            csvContent += `"${row.date}","${row.type}","${row.description}","${row.link}"\n`;
+        });
+    });
+    
+    // Create download trigger
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', `bigquery_release_notes_${new Date().toISOString().slice(0,10)}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    showToast('Exported release notes to CSV successfully!');
+}
+
+function cleanTextForCSV(text) {
+    return text
+        .replace(/\s+/g, ' ')  // Collapse whitespace
+        .replace(/"/g, '""')   // Escape double quotes
+        .trim();
+}
+
+// Display temporary toast notifications
+let toastTimeout = null;
+function showToast(message) {
+    let toast = document.getElementById('toast-notification');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'toast-notification';
+        toast.className = 'toast-container';
+        document.body.appendChild(toast);
+    }
+    
+    toast.textContent = message;
+    toast.classList.add('visible');
+    
+    if (toastTimeout) {
+        clearTimeout(toastTimeout);
+    }
+    
+    toastTimeout = setTimeout(() => {
+        toast.classList.remove('visible');
+    }, 3000);
 }
